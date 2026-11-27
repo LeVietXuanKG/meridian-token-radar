@@ -92,6 +92,6 @@ process.stdout.write(
   `meridian: ${result.summary.reconciledSum}/${result.summary.totalProtocols} reconciled ` +
   `(${result.summary.watchlistCovered}/${result.summary.watchlistTotal} watchlist, ${result.boardRows.length} scored, ` +
   `${result.summary.tradedTotal} traded, ${result.summary.excludedPreTotal} excluded)\n` +
-  `meridian: model="${result.summary.chosenModel}" | LOO=${result.summary.cv.loocvMedMult}x | 10F=${result.summary.cv.k10MedMult}x | WF=${result.summary.cv.walkFwdMedMult}x (MAE ${result.summary.cv.walkFwdMae}) | rho=${result.summary.cv.spearmanRho} | WF-cov60=${result.summary.conformalBand.wfCov60Pct}%\n` +
+  `meridian: model="${result.summary.chosenModel}" | LOO=${result.summary.cv.loocvMedMult}x | 10F=${result.summary.cv.k10MedMult}x | 5F=${result.summary.cv.k5MedMult}x | WF-MAE=${result.summary.cv.walkFwdMae} | rho=${result.summary.cv.spearmanRho} | SectorWF-cov60=${result.summary.conformal.wfCovKindPct}%\n` +
   `meridian: verdicts FARM=${result.summary.farmCount}, SELECTIVE=${result.summary.selectiveCount}, WATCH=${result.summary.watchCount}, SKIP=${result.summary.skipCount} | dash=${dashFiles.length} | shots=${shotFiles.length}\n`,
 );
