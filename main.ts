@@ -1,12 +1,13 @@
-// Meridian Token Launch Radar — deterministic Node 22 entrypoint (stdlib only).
+// Meridian Token Launch Radar v3 — deterministic Node 22 entrypoint (stdlib only).
 // Loads dashboard/model.js directly via node:vm so the exact statistical valuation,
-// 3-way CV ablation, cure-fraction odds, and farm economics run identically in Node & browser.
+// 2-test held-out CV ablation, age-decay odds, and 6-step farm schedules run identically in Node & browser.
 
 import { chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runInNewContext } from 'node:vm';
 import { buildDossier } from './vendor/makefun-board.ts';
+import { buildBoardFromModel, validateBoardRows } from './lib/build.ts';
 
 const repoRoot = fileURLToPath(new URL('.', import.meta.url));
 const TEXT_MAX_BYTES = 65_536;
@@ -54,8 +55,8 @@ if (!existsSync(inputPath)) {
 
 const outDir = cliArg('output', process.env.MAKEFUN_OUTPUT_DIR ?? '/output');
 const snapshot = JSON.parse(readFileSync(inputPath, 'utf8'));
-const { buildRadarModel, validateBoardRows } = loadUnifiedModel();
-const result = buildRadarModel(snapshot);
+const meridianModel = loadUnifiedModel();
+const result = buildBoardFromModel(snapshot, meridianModel);
 const checkErr = validateBoardRows(result.boardRows, snapshot);
 if (checkErr) {
   process.stderr.write(`meridian: board validation failed: ${checkErr}\n`);
@@ -92,6 +93,6 @@ process.stdout.write(
   `meridian: ${result.summary.reconciledSum}/${result.summary.totalProtocols} reconciled ` +
   `(${result.summary.watchlistCovered}/${result.summary.watchlistTotal} watchlist, ${result.boardRows.length} scored, ` +
   `${result.summary.tradedTotal} traded, ${result.summary.excludedPreTotal} excluded)\n` +
-  `meridian: model="${result.summary.chosenModel}" | LOO=${result.summary.cv.loocvMedMult}x | 10F=${result.summary.cv.k10MedMult}x | 5F=${result.summary.cv.k5MedMult}x | WF-MAE=${result.summary.cv.walkFwdMae} | rho=${result.summary.cv.spearmanRho} | SectorWF-cov60=${result.summary.conformal.wfCovKindPct}%\n` +
+  `meridian: model="${result.summary.chosenModel}" | LOO=${result.summary.cv.loocvMedMult}x | WF=${result.summary.cv.walkFwdMedMult}x | WF-MAE=${result.summary.cv.walkFwdMae} | rho=${result.summary.cv.spearmanRho} | SectorWF-cov60=${result.summary.conformal.wfCovKindPct}%\n` +
   `meridian: verdicts FARM=${result.summary.farmCount}, SELECTIVE=${result.summary.selectiveCount}, WATCH=${result.summary.watchCount}, SKIP=${result.summary.skipCount} | dash=${dashFiles.length} | shots=${shotFiles.length}\n`,
 );

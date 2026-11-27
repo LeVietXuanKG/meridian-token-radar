@@ -4,7 +4,7 @@
 [![rank](https://make.fun/badge/token-radar-01/LeVietXuanKG/meridian-token-radar/rank.svg)](https://make.fun/bounty/token-radar-01/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=token-radar-01)
 [![reward](https://make.fun/badge/token-radar-01/LeVietXuanKG/meridian-token-radar/reward.svg)](https://make.fun/bounty/token-radar-01?utm_source=github&utm_medium=readme&utm_campaign=token-radar-01)
 
-Meridian Token Launch Radar prices 198 pre-token DeFi protocols from the sealed DefiLlama snapshot (covering 40/40 watchlist protocols and accounting for all 758 snapshot records) using Huber-robust log-log regression gated by both Leave-One-Out and temporal Walk-Forward cross-validation, conformal P20-P80 ranges, empirical peer launch odds, and chain-costed farming verdicts in net $/hour.
+Meridian Launch Radar v3 prices 198 pre-token DeFi protocols from the sealed DefiLlama snapshot (40/40 watchlist, 416 already-trading tokens separated in their own view, 144 excluded products = 758/758 reconciled). Expected Launch Value = If-Launched Huber-Ridge (TVL + Multi-Chain + 7d Growth; LOO 2.96x, chronological Walk-Forward 2.15x, sector conformal P20-P80 WF coverage 66%) x Age-Decay Launch Odds (n=442, LOO Brier 0.248 -> 0.2115), with $0-drift in-browser recomputation, dated 6-step cost/time-reconciled farm schedules, and live wallet capital sizing ladders.
 
 ## Run it
 
