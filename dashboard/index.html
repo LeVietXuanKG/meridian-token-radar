@@ -16,9 +16,10 @@
     <div class="search-wrap"><input id="searchInput" type="search" placeholder="Search protocol, slug, category, chain..." autocomplete="off"></div>
     <div class="seg-group" id="tierControls"><button class="seg-btn active" data-tier="all">All 198</button><button class="seg-btn" data-tier="Watchlist">Watchlist 40</button><button class="seg-btn" data-tier="Above Floor">&gt;$50M Off-List</button><button class="seg-btn" data-tier="Early Gem">Early &lt;$50M</button></div>
     <div class="seg-group" id="verdictControls"><button class="seg-btn active" data-verdict="all">All Verdicts</button><button class="seg-btn" data-verdict="FARM">FARM</button><button class="seg-btn" data-verdict="MARGINAL">MARGINAL</button><button class="seg-btn" data-verdict="SKIP">SKIP</button></div>
+    <div class="seg-group" id="tradedRoleControls" hidden><button class="seg-btn active" data-trole="all">All Traded (416)</button><button class="seg-btn" data-trole="comps">Priced Comps (92)</button><button class="seg-btn" data-trole="sep">Separated (324)</button></div>
     <select id="sectorSelect"></select><select id="chainSelect"></select>
     <select id="sortSelect"><option value="rank">Sort: Implied Value (EV)</option><option value="net_hr">Sort: Net $/hr</option><option value="net_usd">Sort: Net After Fees</option><option value="if_launched">Sort: If-Launched MCap</option><option value="odds">Sort: Token Odds %</option><option value="tvl">Sort: TVL</option><option value="growth">Sort: 7d TVL Growth</option></select>
-    <button class="reset-btn" id="resetBtn">Reset</button>
+    <button class="reset-btn" id="csvBtn" title="Export current view as CSV">CSV</button><button class="reset-btn" id="jsonBtn" title="Export current view as JSON">JSON</button><button class="reset-btn" id="resetBtn">Reset</button>
   </section>
   <div class="active-filters" id="activeFilters" hidden></div>
   <main class="workspace" id="workspace">

@@ -1,6 +1,6 @@
-// Meridian Token Launch Radar v3 — deterministic Node 22 entrypoint (stdlib only).
-// Loads dashboard/model.js directly via node:vm so the exact statistical valuation,
-// 2-test held-out CV ablation, age-decay odds, and 6-step farm schedules run identically in Node & browser.
+// Meridian Token Launch Radar v6 — deterministic Node 22 entrypoint (stdlib only).
+// Loads dashboard/model.js directly via node:vm so Huber-Ridge valuation,
+// survival launch odds, and T-bill-gated farm schedules run identically in Node & browser ($0 drift).
 
 import { chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';

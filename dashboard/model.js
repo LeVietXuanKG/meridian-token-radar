@@ -1,5 +1,5 @@
-// Meridian Launch Radar v5 — Unified Statistical & Farm Engine (shared verbatim by Node & Browser).
-// Contains Huber-Ridge IRLS, L2 Logistic Odds, browser $0-drift verifier, and T-bill-benchmarked farm plans.
+// Meridian Launch Radar v6 — Unified Statistical & Farm Engine (shared verbatim by Node & Browser).
+// Huber-Ridge IRLS (delta=0.7, ridge=[0.5,12,25]), L2 Logistic Odds (lam=6), $0-drift verifier, T-bill-gated farm plans.
 (function initMeridianModel(root) {
   'use strict';
   const EXCL_CATS = new Set(['Bridge', 'Canonical Bridge', 'Liquid Staking', 'Liquid Restaking', 'Restaked BTC', 'CEX']);
@@ -134,16 +134,19 @@
     const totalFees = r2(txSplit.reduce((a, b) => a + b, 0) * primary.txGas + bridgeFee);
     const shareFrac = deposit / (Math.max(1e6, row.tvl_usd) + deposit);
     const dropEv = row.implied_value_usd * dropShare * shareFrac, dropIfL = row.if_launched_usd * dropShare * shareFrac;
-    const netUsd = r2(dropEv - totalFees), tbillUsd = r2(deposit * 0.04 * (weeks / 52)), netHr = r2(netUsd / hours);
+    const netUsd = r2(dropEv - totalFees), tbillUsd = r2(deposit * 0.04 * (weeks / 52)), excessTbill = r2(netUsd - tbillUsd), netHr = r2(netUsd / hours);
     const beDropPct = dropEv > 0 ? r2((totalFees / (row.implied_value_usd * shareFrac)) * 100) : 99.9;
     const beOddsPct = dropIfL > 0 ? r2((totalFees / dropIfL) * 100) : 99.9;
     const exitTvlUsd = Math.round(row.tvl_usd * (1 + p05Drop / 100)), odds = row.token_odds_pct / 100;
 
     let verdict = 'SKIP';
     if (netUsd > tbillUsd && netHr >= 38 && odds >= 0.35) verdict = 'FARM';
-    else if (netUsd > 0) verdict = 'MARGINAL';
+    else if (netUsd > 0 && netUsd >= tbillUsd * 0.45 && netHr >= 18) verdict = 'MARGINAL';
 
     const lc = cat.toLowerCase(), isSkip = verdict === 'SKIP' && opts.deposit == null;
+    const skipWhy = netUsd <= 0
+      ? `$${totalFees.toFixed(2)} ${primary.chain} fees exceed modelled $${Math.round(dropEv)} drop (break-even ${beDropPct}%)`
+      : `modelled +$${Math.round(netUsd)} net ($${Math.round(netHr)}/hr) trails $${Math.round(tbillUsd)} risk-free 4% T-bill by -$${Math.abs(Math.round(excessTbill))}`;
     const sc = [r2(bridgeFee + txSplit[0] * primary.txGas), 0, r2(txSplit[2] * primary.txGas), 0, r2(txSplit[4] * primary.txGas), r2(txSplit[5] * primary.txGas), 0, 0];
     const mk = (tag, action, cU, m) => ({ tag, action, costUsd: cU, costLabel: cU > 0 ? `$${cU.toFixed(2)}` : 'free', mins: m, timeLabel: `${m}m` });
     const core = isCr ? `Supply ${fmtUsd(deposit)} USDC/ETH on ${row.name} (${primary.chain}) under 35% LTV`
@@ -152,10 +155,10 @@
           : /rwa|stablecoin/.test(lc) ? `Mint and hold ${fmtUsd(deposit)} of ${row.name}'s yield-bearing asset on ${primary.chain}`
             : `Provide ${fmtUsd(deposit)} liquidity in ${row.name}'s primary pool on ${primary.chain}`;
     const schedule = isSkip ? [
-      mk('SKIP', `Do not lock ${fmtUsd(deposit)} on ${primary.chain}: $${totalFees.toFixed(2)} fees exceed modelled $${Math.round(dropEv)} drop (break-even ${beDropPct}%).`, 0, 5),
+      mk('SKIP', `Do not commit ${fmtUsd(deposit)} on ${primary.chain}: ${skipWhy}.`, 0, 5),
       mk('VERIFY', `Bookmark ${row.name}'s official DefiLlama listing & docs; reject approvals from social DMs.`, 0, 5),
-      mk('WATCH', `Track TVL flow (${row.change_7d != null ? `${row.change_7d >= 0 ? '+' : ''}${row.change_7d.toFixed(1)}%` : 'n/a'} 7d); re-rate if L2 launch cuts fees below $3.`, 0, 15),
-      mk('PROBE', `Optional $100 probe only on official points announcement; park ${fmtUsd(deposit)} in 4% T-bill ($${Math.round(tbillUsd)}).`, r2(primary.txGas), 10),
+      mk('WATCH', `Monitor TVL dilution (${fmtUsd(row.tvl_usd)}, ${row.change_7d != null ? `${row.change_7d >= 0 ? '+' : ''}${row.change_7d.toFixed(1)}%` : 'n/a'} 7d); re-rate if drop share >10% or L2 fees <$3.`, 0, 15),
+      mk('BENCHMARK', `Keep ${fmtUsd(deposit)} in 4% US T-bill (+$${Math.round(tbillUsd)}/12w risk-free) unless official points multiply effective share.`, r2(primary.txGas), 10),
     ] : [
       mk('SETUP', `Dedicated wallet on ${primary.chain}; withdraw $${Math.max(5, Math.ceil(totalFees * 1.5))} native gas from exchange.`, sc[0], stepMins[0]),
       mk('VERIFY', `Open ${row.name} via DefiLlama; verify router/vault contracts against official docs before signing.`, sc[1], stepMins[1]),
@@ -164,14 +167,14 @@
       mk('CORE', `${core}; test with $100 first, then scale to ${fmtUsd(deposit)}.`, sc[4], stepMins[4]),
       mk('CADENCE', `Run ${txSplit[5]} spaced interactions across ${weeks}w (${alt ? `15% secondary activity on ${alt}` : 'single-chain focus'}) for steady epoch history.`, sc[5], stepMins[5]),
       mk('EXIT', `Weekly exit rule: withdraw if TVL drops below ${fmtUsd(exitTvlUsd)} (${p05Drop.toFixed(1)}% P05 drop) or withdrawals pause.`, sc[6], stepMins[6]),
-      mk('RECORD', `Log tx hashes & USD basis for ${weeks}w; modelled net ${netUsd >= 0 ? '+' : '-'}$${Math.abs(Math.round(netUsd))} vs $${Math.round(tbillUsd)} T-bill (${verdict}).`, sc[7], stepMins[7]),
+      mk('RECORD', `Log tx hashes & USD basis for ${weeks}w; modelled net ${netUsd >= 0 ? '+' : '-'}$${Math.abs(Math.round(netUsd))} (${excessTbill >= 0 ? '+' : '-'}$${Math.abs(Math.round(excessTbill))} vs T-bill, ${verdict}).`, sc[7], stepMins[7]),
     ];
     const usedFees = isSkip ? r2(primary.txGas) : totalFees, usedMins = schedule.reduce((a, b) => a + b.mins, 0);
     return {
       verdict, primary_chain: primary.chain, tx_gas_usd: primary.txGas, deposit_usd: deposit, drop_share_pct: r2(dropShare * 100), weeks,
       drop_ev_usd: r2(dropEv), drop_ifl_usd: r2(dropIfL), fees_usd: usedFees, full_fees_usd: totalFees, net_usd: netUsd, tbill_usd: tbillUsd,
-      net_per_hour: netHr, be_drop_pct: beDropPct, be_odds_pct: beOddsPct, exit_tvl_usd: exitTvlUsd, p05_drop_pct: p05Drop,
-      total_mins: usedMins, est_hours: r2(usedMins / 60), schedule,
+      excess_tbill_usd: excessTbill, net_per_hour: netHr, be_drop_pct: beDropPct, be_odds_pct: beOddsPct, exit_tvl_usd: exitTvlUsd, p05_drop_pct: p05Drop,
+      total_mins: usedMins, est_hours: r2(usedMins / 60), full_hours: hours, schedule,
       steps: schedule.map((s) => `[${s.tag}] ${s.action} Cost: ${s.costLabel}. Time: ${s.timeLabel}.`),
     };
   }
