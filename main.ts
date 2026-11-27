@@ -93,6 +93,6 @@ process.stdout.write(
   `meridian: ${result.summary.reconciledSum}/${result.summary.totalProtocols} reconciled ` +
   `(${result.summary.watchlistCovered}/${result.summary.watchlistTotal} watchlist, ${result.boardRows.length} scored, ` +
   `${result.summary.tradedTotal} traded, ${result.summary.excludedPreTotal} excluded)\n` +
-  `meridian: model="${result.summary.chosenModel}" | LOO=${result.summary.cv.loocvMedMult}x | WF=${result.summary.cv.walkFwdMedMult}x | WF-MAE=${result.summary.cv.walkFwdMae} | rho=${result.summary.cv.spearmanRho} | SectorWF-cov60=${result.summary.conformal.wfCovKindPct}%\n` +
-  `meridian: verdicts FARM=${result.summary.farmCount}, SELECTIVE=${result.summary.selectiveCount}, WATCH=${result.summary.watchCount}, SKIP=${result.summary.skipCount} | dash=${dashFiles.length} | shots=${shotFiles.length}\n`,
+  `meridian: model="${result.summary.chosenModel}" | LOO=${result.summary.cv.looMult}x | WF=${result.summary.cv.wfMult}x | WF-MAE=${result.summary.cv.wfMae} | P25-75=${result.summary.cv.calib.wfIn50}% | P10-90=${result.summary.cv.calib.wfIn80}%\n` +
+  `meridian: verdicts FARM=${result.summary.farmCount}, MARGINAL=${result.summary.marginalCount}, SKIP=${result.summary.skipCount} | dash=${dashFiles.length} | shots=${shotFiles.length}\n`,
 );
