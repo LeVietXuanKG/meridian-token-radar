@@ -46,25 +46,7 @@ export function buildBoardFromModel(snapshot: any, M: any) {
     }
   }
 
-  const specs = [
-    { id: 'tvl', label: 'log(TVL) Huber anchor', role: 'Anchor baseline', features: (r: any) => [r.ltvl], delta: 0.7, lambdas: [0.5], kindK: 0 },
-    { id: 'tvl_c7', label: '+ Bounded 7d Growth (tanh)', role: 'PASS WF (2.15x -> 1.96x)', features: (r: any) => [r.ltvl, r.mom], delta: 0.7, lambdas: [0.5, 25], kindK: 0 },
-    { id: 'tvl_age', label: '+ log(Untokened Age)', role: 'ROUTED TO ODDS (WF 2.72x)', features: (r: any, fa: number) => [r.ltvl, r.lage ?? fa], delta: 0.7, lambdas: [0.5, 15], kindK: 0 },
-    { id: 'tvl_mc', label: '+ Multi-Chain (>=3 ch)', role: 'PASS LOO (3.59x -> 2.82x)', features: (r: any) => [r.ltvl, r.multiChain], delta: 0.7, lambdas: [0.5, 12], kindK: 0 },
-    { id: 'tvl_mc_c7', label: 'TVL + Multi-Chain + 7d Growth', role: 'SELECTED (passes LOO & WF)', features: (r: any) => [r.ltvl, r.multiChain, r.mom], delta: 0.7, lambdas: [0.5, 12, 25], kindK: 0 },
-    { id: 'tvl_mc_c7_k', label: '+ Sector Kind EB (k=12)', role: 'DROPPED (WF 2.15x -> 2.42x)', features: (r: any) => [r.ltvl, r.multiChain, r.mom], delta: 0.7, lambdas: [0.5, 12, 25], kindK: 12 },
-  ];
-
-  const ablation = specs.map((s) => M.evaluateHeldOutCV(cleanPeers, s));
-  let chosenIdx = 0;
-  let bestScore = Infinity;
-  ablation.forEach((cv: any, i: number) => {
-    const sc = Math.log(cv.loocvMedMult) + Math.log(cv.walkFwdMedMult) + 0.5 * (cv.loocvMae + cv.walkFwdMae);
-    if (sc < bestScore) { bestScore = sc; chosenIdx = i; }
-  });
-
-  const chosenSpec = specs[chosenIdx]!;
-  const chosenCv = ablation[chosenIdx]!;
+  const { ablation, chosenIdx, chosenSpec, chosenCv } = M.selectBestValuationSpec(cleanPeers);
   const fillAge = M.median(cleanPeers.filter((r) => r.lage !== null).map((r) => r.lage)) || Math.log(500);
   const fullFit = M.fitHuberRidge(
     cleanPeers.map((r) => chosenSpec.features(r, fillAge)),

@@ -3,19 +3,19 @@
   <header class="masthead">
     <div class="brand"><div class="brand-mark" aria-hidden="true">M</div><div><div class="brand-row"><h1>Meridian Launch Radar</h1><span class="edition-tag" id="editionTag">DefiLlama Snapshot</span></div><p class="subtitle">Expected Launch Value = If-Launched Huber-Ridge (TVL + Multi-Chain + 7d Growth; LOO 2.96x, Walk-Fwd 2.15x) &times; Age-Decay Launch Odds (n=442). &ldquo;Records no token&rdquo; reflects DefiLlama metadata, not proof.</p></div></div>
     <div class="mast-controls">
-      <div class="seg-group" id="viewTabs"><button type="button" class="seg-btn active" data-view="pre">Pre-Token (198)</button><button type="button" class="seg-btn" data-view="traded">Already Trading (416)</button><button type="button" class="seg-btn" data-view="excluded">Excluded (144)</button></div>
-      <div class="seg-group" id="capControls"><button type="button" class="seg-btn active" data-cap="auto">C<sub>min</sub></button><button type="button" class="seg-btn" data-cap="500">$500</button><button type="button" class="seg-btn" data-cap="1000">$1k</button><button type="button" class="seg-btn" data-cap="2500">$2.5k</button><button type="button" class="seg-btn" data-cap="10000">$10k</button></div>
+      <div class="seg-group" id="viewTabs"><button class="seg-btn active" data-view="pre">Pre-Token (198)</button><button class="seg-btn" data-view="traded">Already Trading (416)</button><button class="seg-btn" data-view="excluded">Excluded (144)</button></div>
+      <div class="seg-group" id="capControls"><button class="seg-btn active" data-cap="auto">C<sub>min</sub></button><button class="seg-btn" data-cap="500">$500</button><button class="seg-btn" data-cap="1000">$1k</button><button class="seg-btn" data-cap="2500">$2.5k</button><button class="seg-btn" data-cap="10000">$10k</button></div>
     </div>
   </header>
   <div class="integrity-strip" id="integrityStrip"></div>
   <section class="kpi-strip" id="kpiStrip"></section>
   <section class="toolbar">
     <div class="search-wrap"><input id="searchInput" type="search" placeholder="Filter protocol, category, chain..." autocomplete="off"></div>
-    <div class="seg-group" id="tierControls"><button type="button" class="seg-btn active" data-tier="all">All</button><button type="button" class="seg-btn" data-tier="Watchlist">Watchlist &ge;$50M</button><button type="button" class="seg-btn" data-tier="Above Floor">Above Floor</button><button type="button" class="seg-btn" data-tier="Early Gem">Early Gems &lt;$50M</button></div>
-    <div class="seg-group" id="verdictControls"><button type="button" class="seg-btn active" data-verdict="all">All Verdicts</button><button type="button" class="seg-btn" data-verdict="FARM">FARM</button><button type="button" class="seg-btn" data-verdict="SELECTIVE">SELECTIVE</button><button type="button" class="seg-btn" data-verdict="WATCH">WATCH</button><button type="button" class="seg-btn" data-verdict="SKIP">SKIP</button></div>
-    <select id="sectorSelect" aria-label="Sector"></select><select id="chainSelect" aria-label="Chain"></select>
-    <select id="sortSelect" aria-label="Sort"><option value="rank">Sort: Implied Launch Value</option><option value="if_launched">Sort: If-Launched MCap</option><option value="low_hr">Sort: P20 Low-End $/hr</option><option value="base_hr">Sort: Base Net $/hr</option><option value="apr">Sort: Implied Airdrop APR</option><option value="odds">Sort: Launch Odds %</option><option value="tvl">Sort: TVL</option><option value="growth">Sort: 7d TVL Growth</option></select>
-    <button type="button" class="reset-btn" id="resetBtn">Reset</button>
+    <div class="seg-group" id="tierControls"><button class="seg-btn active" data-tier="all">All</button><button class="seg-btn" data-tier="Watchlist">Watchlist &ge;$50M</button><button class="seg-btn" data-tier="Above Floor">Above Floor</button><button class="seg-btn" data-tier="Early Gem">Early Gems &lt;$50M</button></div>
+    <div class="seg-group" id="verdictControls"><button class="seg-btn active" data-verdict="all">All Verdicts</button><button class="seg-btn" data-verdict="FARM">FARM</button><button class="seg-btn" data-verdict="SELECTIVE">SELECTIVE</button><button class="seg-btn" data-verdict="WATCH">WATCH</button><button class="seg-btn" data-verdict="SKIP">SKIP</button></div>
+    <select id="sectorSelect"></select><select id="chainSelect"></select>
+    <select id="sortSelect"><option value="rank">Sort: Implied Launch Value</option><option value="if_launched">Sort: If-Launched MCap</option><option value="low_hr">Sort: P20 Low-End $/hr</option><option value="base_hr">Sort: Base Net $/hr</option><option value="apr">Sort: Implied Airdrop APR</option><option value="odds">Sort: Launch Odds %</option><option value="tvl">Sort: TVL</option><option value="growth">Sort: 7d TVL Growth</option></select>
+    <button class="reset-btn" id="resetBtn">Reset</button>
   </section>
   <div class="active-filters" id="activeFilters" hidden></div>
   <main class="workspace" id="workspace">
