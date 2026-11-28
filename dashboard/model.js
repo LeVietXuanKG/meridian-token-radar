@@ -161,7 +161,7 @@ function fitSurvivalOddsModel(cleanAll, asOfMs) {
   const rows = cleanAll.slice().sort((a,b) => a.slug.localeCompare(b.slug)).map((p) => ({
     y: hasRecordedToken(p) ? 1 : 0, cat: p.category || 'Other', listedAt: p.listed_at,
     ageY: p.listed_at ? max(14, (asOfMs - Date.parse(`${p.listed_at}T00:00:00Z`)) / 864e5) / 365 : null,
-    logTvl: log(max(1, p.tvl_usd)), mom: p.change_7d !== null ? tanh(p.change_7d / 35) : 0,
+    logTvl: log(max(1, p.tvl_usd)), mom: p.change_7d !== null ? tanh(p.change_7d / 35) : 0, logCh: log(max(1, p.chains.length)),
   }));
   const catPrior = (sub) => {
     const gr = mean(sub.map((r) => r.y)), counts = new Map();
@@ -169,17 +169,25 @@ function fitSurvivalOddsModel(cleanAll, asOfMs) {
     return { gr, counts, logit: (c) => { const s = counts.get(c) || { tok:0, n:0 }, pr = (s.tok + 8*gr) / (s.n + 8); return log(pr / (1 - pr)); } };
   };
   const dated = byDate(rows), wfCut = floor(dated.length * .5);
-  const scoreFold = (tr, te, useM) => {
+  const vec = (r, leg, cl, pl, cols) => cols.map((k) => (k === 'a' ? (r.ageY ?? leg) : k === 'c' ? cl(r.cat) : k === 't' ? r.logTvl : k === 'm' ? r.mom : k === 'h' ? r.logCh : pl));
+  const scoreFold = (tr, trP, te, teP, cols) => {
     const { gr, logit } = catPrior(tr), leg = quantile(tr.filter((r) => r.ageY !== null).map((r) => r.ageY), .9) || 3.8;
-    const fit = useM ? fitRidgeLogistic(tr.map((r) => [r.ageY ?? leg, logit(r.cat), r.logTvl, r.mom]), tr.map((r) => r.y), 6, 13) : null;
-    let b = 0, a = 0; te.forEach((r) => { const pr = fit ? fit.prob([r.ageY ?? leg, logit(r.cat), r.logTvl, r.mom]) : gr; b += (r.y - pr) ** 2; if ((pr >= .5 ? 1 : 0) === r.y) a++; });
+    const fit = cols ? fitRidgeLogistic(tr.map((r, k) => vec(r, leg, logit, trP[k], cols)), tr.map((r) => r.y), 6, 13) : null;
+    let b = 0, a = 0; te.forEach((r, k) => { const pr = fit ? fit.prob(vec(r, leg, logit, teP[k], cols)) : gr; b += (r.y - pr) ** 2; if ((pr >= .5 ? 1 : 0) === r.y) a++; });
     return [b, a, te.length];
   };
-  const ablation = [['base','Peer base rate',false],['selected','Survival (Age+Cat+TVL+7d)',true]].map(([id, label, useM]) => {
-    let b10 = 0, a10 = 0, bwf = 0, awf = 0, nwf = 0;
-    for (let f = 0; f < 10; f++) { const s = splitMask(rows, rows, (_, i) => i % 10 === f), [b, a] = scoreFold(s.tr, s.te, useM); b10 += b; a10 += a; }
-    for (let i = wfCut; i < dated.length; i += 4) { const [b, a, n] = scoreFold(dated.slice(0, i), dated.slice(i, i + 4), useM); bwf += b; awf += a; nwf += n; }
-    return { id, label, selected: useM, b10: +(b10 / rows.length).toFixed(4), acc10: round((a10 / rows.length) * 100), bwf: +(bwf / max(1, nwf)).toFixed(4), accWf: round((awf / max(1, nwf)) * 100) };
+  const specs = [['base','Base',null],['age','+Age',['a']],['cat','+Cat',['a','c']],['tvl','+TVL',['a','c','t']],['selected','+7d',['a','c','t','m']],['ch','+Ch',['a','c','t','m','h']],['placebo','+Pl',['a','c','t','m','p'],1]];
+  const ablation = specs.map(([id, label, cols, pl]) => {
+    const seeds = pl ? SEEDS : [0]; let b10S = 0, a10S = 0, bwfS = 0, awfS = 0;
+    for (const seed of seeds) {
+      const pA = pl ? permute(rows.map((r) => r.mom), seed) : rows.map(() => 0), pD = pl ? permute(dated.map((r) => r.mom), seed + 99) : dated.map(() => 0);
+      let b10 = 0, a10 = 0, bwf = 0, awf = 0, nwf = 0;
+      for (let f = 0; f < 10; f++) { const s = splitMask(rows, pA, (_, i) => i % 10 === f), [b, a] = scoreFold(s.tr, s.trP, s.te, s.teP, cols); b10 += b; a10 += a; }
+      for (let i = wfCut; i < dated.length; i += 4) { const [b, a, n] = scoreFold(dated.slice(0, i), pD.slice(0, i), dated.slice(i, i + 4), pD.slice(i, i + 4), cols); bwf += b; awf += a; nwf += n; }
+      b10S += b10 / rows.length; a10S += a10 / rows.length; bwfS += bwf / max(1, nwf); awfS += awf / max(1, nwf);
+    }
+    const k = seeds.length;
+    return { id, label, selected: id === 'selected', placebo: Boolean(pl), b10: +(b10S / k).toFixed(4), acc10: round((a10S / k) * 100), bwf: +(bwfS / k).toFixed(4), accWf: round((awfS / k) * 100) };
   });
   const { gr, counts, logit } = catPrior(rows), ages = rows.filter((r) => r.ageY !== null).map((r) => r.ageY);
   const legacyAgeY = round2(quantile(ages, .9)), horizonCapY = round2(quantile(ages, .95));
@@ -233,46 +241,38 @@ const pickChain = (chains) => (!chains || !chains.length ? { chain: 'Ethereum', 
   : chains.reduce((b, c) => { const g = CHAIN_GAS_USD[c] ?? .15; return g < b.txGas ? { chain: c, txGas: g } : b; }, { chain: chains[0], txGas: CHAIN_GAS_USD[chains[0]] ?? .15 }));
 
 function buildProtocolFarmPlan(row, opts = {}) {
-  const dropShare = opts.dropShare ?? .07, weeks = opts.weeks ?? 12, p05 = opts.p05DropPct ?? -17;
-  const playbook = mapSectorKind(row.category || 'DeFi'), pri = pickChain(row.chains);
-  const sec = row.chains.length > 1 ? row.chains.find((c) => c !== pri.chain) || null : null;
-  const hi = pri.txGas >= 1.5, rawDep = max(1e3, min(25e3, row.tvl_usd * .0002));
-  const dep = opts.deposit != null ? opts.deposit : (rawDep >= 1e4 ? round(rawDep / 1e3) * 1e3 : round(rawDep / 500) * 500);
-  const [c1, k1, c2, k2, cm, km1, km2, exM, bps, coreD, cadD] = PLAYBOOKS[playbook] || PLAYBOOKS.Infra;
-  const coreTx = hi ? c1 : c2, cadTx = hi ? k1 : k2;
-  const mArr = [hi ? 12 : 10, hi ? 8 : 6, hi ? 12 : 10, cm, (hi ? km1 : km2) + (sec ? 12 : 0), exM, 10];
-  const br = pri.chain === 'Ethereum' ? 3.5 : pri.chain === 'Bitcoin' ? 2.5 : .8;
-  const gas = round2((2 + coreTx + cadTx) * pri.txGas + br), spread = round2(dep * (bps / 1e4)), fees = round2(gas + spread);
-  const mins = mArr.reduce((a, b) => a + b, 0), hrs = round2(mins / 60);
-
-  const sh = dep / (max(1e6, row.tvl_usd) + dep);
-  const dropEv = round2(row.implied_value_usd * dropShare * sh), dropIfl = round2(row.if_launched_usd * dropShare * sh);
-  const net = round2(dropEv - fees), tbill = round2(dep * .04 * (weeks / 52)), excess = round2(net - tbill), netHr = round2(net / hrs);
-  const beDrop = dropEv > 0 ? round2((fees / (row.implied_value_usd * sh)) * 100) : 99.9;
-  const beOdds = dropIfl > 0 ? round2((fees / dropIfl) * 100) : 99.9;
-  const yRate = (row.implied_value_usd * dropShare) / max(1e6, row.tvl_usd), tRate = .04 * (weeks / 52) + bps / 1e4;
-  const cMin = yRate > tRate ? round(gas / (yRate - tRate)) : null, exitTvl = round(row.tvl_usd * (1 + p05 / 100));
-
-  const verdict = net > tbill && netHr >= 30 && row.token_odds_pct >= 30 ? 'FARM' : net > 0 && net >= tbill * .4 && netHr >= 14 ? 'THIN' : 'SKIP';
-  const note = verdict === 'SKIP'
-    ? (cMin === null ? `Diluted (${(yRate * 100).toFixed(2)}% EV vs ${(tRate * 100).toFixed(2)}% T-bill) — skip unless points >=2x` : `Needs >=${fmtUsd(cMin)} to beat $${round(tbill)} T-bill on ${pri.chain}; skip at ${fmtUsd(dep)}`)
-    : `${verdict}: +$${round(net)} net ($${round(netHr)}/hr) vs $${round(tbill)} T-bill; BE drop ${beDrop}%`;
-
-  const mk = (tag, action, cost, m) => ({ tag, action, costLabel: cost > 0 ? `$${cost.toFixed(2)}` : 'free', timeLabel: `${m}m` });
-  const schedule = [
-    mk('SETUP', `Wallet on ${pri.chain} ($${pri.txGas.toFixed(2)}/tx); fund $${max(5, ceil(gas * 1.5))} gas.`, br + pri.txGas, mArr[0]),
-    mk('VERIFY', `Open ${row.name} via DefiLlama; verify audits & withdrawal queue.`, 0, mArr[1]),
-    mk('FUND', `Route ${fmtUsd(dep)} (${(sh * 100).toFixed(3)}% of ${fmtUsd(row.tvl_usd)} TVL) to ${pri.chain}.`, pri.txGas, mArr[2]),
-    mk('CORE', `Commit ${fmtUsd(dep)} on ${row.name} into ${coreD} (spread $${spread.toFixed(2)}).`, coreTx * pri.txGas + spread, mArr[3]),
-    mk('CADENCE', `Run ${cadTx} ${cadD} over ${weeks}w${sec ? ` (+15% on ${sec})` : ''}.`, cadTx * pri.txGas, mArr[4]),
-    mk('EXIT', `Stop: withdraw if TVL < ${fmtUsd(exitTvl)} (${p05.toFixed(1)}% P05 7d drop) or queues pause.`, 0, mArr[5]),
-    mk('HURDLE', `${note}. Archive tx hashes for ${weeks}w.`, 0, mArr[6]),
+  const dropShare=opts.dropShare??.07, weeks=opts.weeks??12, p05=opts.p05DropPct??-17;
+  const playbook=mapSectorKind(row.category||'DeFi'), pri=pickChain(row.chains);
+  const sec=row.chains.length>1?row.chains.find(c=>c!==pri.chain)||null:null;
+  const hi=pri.txGas>=1.5, rawDep=max(1e3,min(25e3,row.tvl_usd*.0002));
+  const dep=opts.deposit!=null?opts.deposit:(rawDep>=1e4?round(rawDep/1e3)*1e3:round(rawDep/500)*500);
+  const [c1,k1,c2,k2,cm,km1,km2,exM,bps,coreD,cadD]=PLAYBOOKS[playbook]||PLAYBOOKS.Infra;
+  const coreTx=hi?c1:c2, cadTx=hi?k1:k2;
+  const mArr=[hi?12:10,hi?8:6,hi?12:10,cm,(hi?km1:km2)+(sec?12:0),exM,10];
+  const br=pri.chain==='Ethereum'?3.5:pri.chain==='Bitcoin'?2.5:.8;
+  const gas=round2((2+coreTx+cadTx)*pri.txGas+br), spread=round2(dep*(bps/1e4)), fees=round2(gas+spread);
+  const mins=mArr.reduce((a,b)=>a+b,0), hrs=round2(mins/60);
+  const sh=dep/(max(1e6,row.tvl_usd)+dep);
+  const dropEv=round2(row.implied_value_usd*dropShare*sh), dropIfl=round2(row.if_launched_usd*dropShare*sh);
+  const net=round2(dropEv-fees), tbill=round2(dep*.04*(weeks/52)), excess=round2(net-tbill), netHr=round2(net/hrs);
+  const beDrop=dropEv>0?round2((fees/(row.implied_value_usd*sh))*100):99.9, beOdds=dropIfl>0?round2((fees/dropIfl)*100):99.9;
+  const yRate=(row.implied_value_usd*dropShare)/max(1e6,row.tvl_usd), tRate=.04*(weeks/52)+bps/1e4;
+  const cMin=yRate>tRate?round(gas/(yRate-tRate)):null, exitTvl=round(row.tvl_usd*(1+p05/100));
+  const verdict=net>tbill&&netHr>=30&&row.token_odds_pct>=30?'FARM':net>0&&net>=tbill*.4&&netHr>=14?'THIN':'SKIP';
+  const note=verdict==='SKIP'
+    ?(cMin===null?`Diluted (${(yRate*100).toFixed(2)}% EV vs ${(tRate*100).toFixed(2)}% T-bill) — skip unless points >=2x`:`Needs >=${fmtUsd(cMin)} to beat $${round(tbill)} T-bill on ${pri.chain}; skip at ${fmtUsd(dep)}`)
+    :`${verdict}: +$${round(net)} net ($${round(netHr)}/hr) vs $${round(tbill)} T-bill; BE drop ${beDrop}%`;
+  const mk=(tag,action,cost,m)=>({tag,action,costLabel:cost>0?`$${cost.toFixed(2)}`:'free',timeLabel:`${m}m`});
+  const schedule=[
+    mk('SETUP',`Wallet on ${pri.chain} ($${pri.txGas.toFixed(2)}/tx); fund $${max(5,ceil(gas*1.5))} gas.`,br+pri.txGas,mArr[0]),
+    mk('VERIFY',`Open ${row.name} via DefiLlama; verify audits & withdrawal queue.`,0,mArr[1]),
+    mk('FUND',`Route ${fmtUsd(dep)} (${(sh*100).toFixed(3)}% of ${fmtUsd(row.tvl_usd)} TVL) to ${pri.chain}.`,pri.txGas,mArr[2]),
+    mk('CORE',`Commit ${fmtUsd(dep)} on ${row.name} into ${coreD} (spread $${spread.toFixed(2)}).`,coreTx*pri.txGas+spread,mArr[3]),
+    mk('CADENCE',`Run ${cadTx} ${cadD} over ${weeks}w${sec?` (+15% on ${sec})`:''}.`,cadTx*pri.txGas,mArr[4]),
+    mk('EXIT',`Stop: withdraw if TVL < ${fmtUsd(exitTvl)} (${p05.toFixed(1)}% P05 7d drop) or queues pause.`,0,mArr[5]),
+    mk('HURDLE',`${note}. Archive tx hashes for ${weeks}w.`,0,mArr[6]),
   ];
-  return {
-    verdict, playbook, chain: pri.chain, gasTx: pri.txGas, dep, dropPct: round2(dropShare * 100), weeks, gas, spread, fees,
-    dropEv, dropIfl, net, tbill, excess, netHr, beDrop, beOdds, cMin, exitTvl, p05, mins, hrs, schedule,
-    steps: schedule.map((s) => `[${s.tag}] ${s.action} Cost: ${s.costLabel}. Time: ${s.timeLabel}.`),
-  };
+  return { verdict,playbook,chain:pri.chain,gasTx:pri.txGas,dep,dropPct:round2(dropShare*100),weeks,gas,spread,fees,dropEv,dropIfl,net,tbill,excess,netHr,beDrop,beOdds,cMin,exitTvl,p05,mins,hrs,schedule,steps:schedule.map(s=>`[${s.tag}] ${s.action} Cost: ${s.costLabel}. Time: ${s.timeLabel}.`) };
 }
 
 function runIntegrityAudit(p) {
@@ -286,7 +286,8 @@ function runIntegrityAudit(p) {
     if (f.steps.length === r.farm.steps.length && abs(f.fees - r.farm.fees) < .01) stepsExact++;
   });
   const sel = p.valuationAblation.find((r) => r.role === 'selected'), pl = p.valuationAblation.find((r) => r.placebo);
-  return { driftCount, monotonic, tradedLeakage, stepsExact, totalPre: p.preRows.length, watchlistOk: s.watchlistCovered === s.watchlistTotal, reconciledOk: s.reconciledSum === s.totalProtocols, placeboRejected: Boolean(pl && sel && pl.looMae >= sel.looMae && pl.wfMae >= sel.wfMae) };
+  const oS = (p.oddsAblation || []).find((r) => r.selected), oP = (p.oddsAblation || []).find((r) => r.placebo);
+  return { driftCount, monotonic, tradedLeakage, stepsExact, totalPre: p.preRows.length, watchlistOk: s.watchlistCovered === s.watchlistTotal, reconciledOk: s.reconciledSum === s.totalProtocols, placeboRejected: Boolean(pl && sel && pl.looMae >= sel.looMae && pl.wfMae >= sel.wfMae && (!oP || (oP.b10 >= oS.b10 && oP.bwf >= oS.bwf))) };
 }
 
 root.MeridianModel = {

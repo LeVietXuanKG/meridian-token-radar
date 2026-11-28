@@ -6,7 +6,7 @@ const D = window.__MERIDIAN_RADAR__, M = window.MeridianModel;
 if (!D || !M) return;
 
 const S = D.summary, FP = D.fittedParams, usd = M.fmtUsd, { abs, log, max, min, round } = Math;
-const st = { view:'pre', tier:'all', verdict:'all', tradedRole:'all', sector:'all', chain:'all', search:'', sort:'rank', cap:'auto', dropShare:.07, detailSlug:null, limit:12 };
+const st = { view:'pre', tier:'all', verdict:'all', tradedRole:'all', sector:'all', chain:'all', search:'', sort:'rank', cap:'auto', dropShare:.07, detailSlug:null, limit:15 };
 const $ = (id) => document.getElementById(id);
 const $$ = (s, r = document) => r.querySelectorAll(s);
 const on = (el, ev, fn) => el && el.addEventListener(ev, fn);
@@ -45,10 +45,10 @@ function initControls() {
 function renderStatic() {
   const a = M.runIntegrityAudit(D), ok = (b) => (b ? '✓' : '!');
   const checks = [
-    `${ok(a.driftCount === 0)} ${a.totalPre}/${a.totalPre} Browser-Recomputed ($${a.driftCount} drift)`,
+    `${ok(!a.driftCount)} ${a.totalPre}/${a.totalPre} Recomputed ($${a.driftCount} drift)`,
     `${ok(a.monotonic)} Monotonic #1–#${a.totalPre}`, `${ok(a.watchlistOk)} Watchlist ${S.watchlistCovered}/${S.watchlistTotal}`,
-    `${ok(a.tradedLeakage === 0)} ${a.tradedLeakage} Traded Leakage`, `${ok(a.reconciledOk)} Ledger ${S.reconciledSum}/${S.totalProtocols}`,
-    `${ok(a.placeboRejected)} Placebo Rejected`, `✓ ${a.stepsExact}/${a.totalPre} Plans Exact`,
+    `${ok(!a.tradedLeakage)} ${a.tradedLeakage} Traded Leakage`, `${ok(a.reconciledOk)} Ledger ${S.reconciledSum}/${S.totalProtocols}`,
+    `${ok(a.placeboRejected)} 2/2 Placebos Rejected`, `✓ ${a.stepsExact}/${a.totalPre} Plans Exact`,
   ];
   $('integrityStrip').innerHTML = dv('iitems', checks.map((c) => `<span>${esc(c)}</span>`).join('')) + dv('itag', '0 HARDCODED NAMES');
   $('editionTag').textContent = `DefiLlama ${S.asOf} · ${S.totalProtocols} Protocols`;
@@ -65,52 +65,39 @@ function renderStatic() {
 }
 
 function renderKpis() {
-  const fs = D.preRows.map(farmOf);
-  const nF = fs.filter((f) => f.verdict === 'FARM').length, nT = fs.filter((f) => f.verdict === 'THIN').length, nS = fs.filter((f) => f.verdict === 'SKIP').length;
+  const fs = D.preRows.map(farmOf), cnt = (v) => fs.filter((f) => f.verdict === v).length;
   const items = [
     ['OUT-OF-SAMPLE ERROR (WF / LOO)', `×${S.cv.wfMult} ${sp('ksub', `vs ×${S.flatCv.wfMult} flat`)}`, `WF MAE ${S.cv.wfMae} · LOO MAE ${S.cv.looMae} (×${S.cv.looMult}) · LOCO ${S.cv.locoMae}`],
-    ['SURVIVAL ODDS (10F / WF BRIER)', `${S.oddsSelected.b10.toFixed(4)} ${sp('ksub', `vs ${S.oddsBase.b10.toFixed(4)} base`)}`, `10F ${S.oddsSelected.acc10}% right · WF ${S.oddsSelected.bwf.toFixed(4)} (${S.oddsSelected.accWf}%) · P90 legacy ${FP.odds.legacyAgeY}y`],
+    ['SURVIVAL ODDS (10F / WF BRIER)', `${S.oddsSelected.b10.toFixed(4)} ${sp('ksub', `vs ${S.oddsBase.b10.toFixed(4)} base`)}`, `10F ${S.oddsSelected.acc10}% · WF ${S.oddsSelected.bwf.toFixed(4)} (${S.oddsSelected.accWf}%) · P90 legacy ${FP.odds.legacyAgeY}y`],
     ['CONFORMAL HONESTY (WALK-FWD)', `${S.cv.calib.wfIn50}% · ${S.cv.calib.wfIn80}%`, `P25–P75 (50% target) &amp; P10–P90 (80%) · ${S.cv.calib.wfWithin3x}% within ×3`],
-    ['WATCHLIST &amp; ACTIONABLE FARMS', `${S.watchlistCovered} / ${S.watchlistTotal} ${sp('kacc', `${nF} FARM`)}`, `+${S.preTotal - S.watchlistCovered} early/off-list · ${usd(S.totalPreEvUsd)} EV · ${nT} thin, ${nS} skip`],
+    ['WATCHLIST &amp; ACTIONABLE FARMS', `${S.watchlistCovered} / ${S.watchlistTotal} ${sp('kacc', `${cnt('FARM')} FARM`)}`, `+${S.preTotal - S.watchlistCovered} early/off-list · ${usd(S.totalPreEvUsd)} EV · ${cnt('THIN')} thin, ${cnt('SKIP')} skip`],
   ];
   $('kpiStrip').innerHTML = items.map(([t, v, f]) => `<article class="card">${dv('mt', t)}${dv('kval', v)}${dv('kfoot', f)}</article>`).join('');
 }
 
 function svgSizeCurve() {
-  const W = 430, H = 162, pL = 42, pR = 14, pT = 14, pB = 24, x0 = log(4e6), x1 = log(1.2e10), y0 = log(4e5), y1 = log(3.2e9);
-  const sx = (v) => pL + ((v - x0) / (x1 - x0)) * (W - pL - pR), sy = (v) => H - pB - ((v - y0) / (y1 - y0)) * (H - pT - pB);
-  const cl = (v, a, b) => max(a, min(b, v)), ln = [], hi = [], lo = [];
-  for (let i = 0; i <= 20; i++) {
-    const lx = x0 + (i / 20) * (x1 - x0), ly = FP.beta[0] + FP.beta[1] * ((lx - FP.means[0]) / FP.stds[0]);
-    ln.push(`${i ? 'L' : 'M'}${f1(sx(lx))},${f1(sy(ly))}`);
-    hi.push(`${f1(sx(lx))},${f1(sy(min(y1, ly + FP.bands.p75)))}`);
-    lo.unshift(`${f1(sx(lx))},${f1(sy(max(y0, ly + FP.bands.p25)))}`);
+  const W=430,H=162,pL=42,pR=14,pT=14,pB=24,x0=log(4e6),x1=log(1.2e10),y0=log(4e5),y1=log(3.2e9);
+  const sx=(v)=>pL+((v-x0)/(x1-x0))*(W-pL-pR), sy=(v)=>H-pB-((v-y0)/(y1-y0))*(H-pT-pB), cl=(v,a,b)=>max(a,min(b,v)), ln=[],hi=[],lo=[];
+  for (let i=0;i<=20;i++) {
+    const lx=x0+(i/20)*(x1-x0), ly=FP.beta[0]+FP.beta[1]*((lx-FP.means[0])/FP.stds[0]);
+    ln.push(`${i?'L':'M'}${f1(sx(lx))},${f1(sy(ly))}`);
+    hi.push(`${f1(sx(lx))},${f1(sy(min(y1,ly+FP.bands.p75)))}`);
+    lo.unshift(`${f1(sx(lx))},${f1(sy(max(y0,ly+FP.bands.p25)))}`);
   }
-  const gY = svgGridY(pL, W - pR, [[1e6,'$1M'],[1e7,'$10M'],[1e8,'$100M'],[1e9,'$1B']], (v) => sy(log(v)));
-  const gX = [[1e7,'$10M'],[1e8,'$100M'],[1e9,'$1B'],[1e10,'$10B']].map(([v, l]) => svgT(f1(sx(log(v))), H - 7, l)).join('');
-  const peers = D.scatterPeers.map((p) => { const cx = f1(sx(cl(log(p.tvl), x0, x1))), cy = f1(sy(cl(log(p.mcap), y0, y1))); return p.w < .85 ? `<circle cx="${cx}" cy="${cy}" r="2.6" fill="none" stroke="#9b5c34" stroke-width="1.2" opacity=".72"/>` : `<circle cx="${cx}" cy="${cy}" r="2.9" fill="#4a6278" opacity=".62"/>`; }).join('');
-  const top = D.preRows.slice(0, 15).map((r) => `<circle cx="${f1(sx(cl(log(r.tvl_usd), x0, x1)))}" cy="${f1(sy(cl(log(r.if_launched_usd), y0, y1)))}" r="3.5" fill="#0f7a53" stroke="#fff" stroke-width="1"/>`).join('');
-  return `<svg viewBox="0 0 ${W} ${H}" class="chart-svg">${gY}${gX}<polygon points="${[...hi, ...lo].join(' ')}" fill="#0f7a53" opacity=".11"/><path d="${ln.join(' ')}" fill="none" stroke="#0f5940" stroke-width="2.1"/>${peers}${top}</svg>`;
+  const gY=svgGridY(pL,W-pR,[[1e6,'$1M'],[1e7,'$10M'],[1e8,'$100M'],[1e9,'$1B']],v=>sy(log(v)));
+  const gX=[[1e7,'$10M'],[1e8,'$100M'],[1e9,'$1B'],[1e10,'$10B']].map(([v,l])=>svgT(f1(sx(log(v))),H-7,l)).join('');
+  const peers=D.scatterPeers.map(p=>{const cx=f1(sx(cl(log(p.tvl),x0,x1))),cy=f1(sy(cl(log(p.mcap),y0,y1)));return p.w<.85?`<circle cx="${cx}" cy="${cy}" r="2.6" fill="none" stroke="#9b5c34" stroke-width="1.2" opacity=".72"/>`:`<circle cx="${cx}" cy="${cy}" r="2.9" fill="#4a6278" opacity=".62"/>`;}).join('');
+  const top=D.preRows.slice(0,15).map(r=>`<circle cx="${f1(sx(cl(log(r.tvl_usd),x0,x1)))}" cy="${f1(sy(cl(log(r.if_launched_usd),y0,y1)))}" r="3.5" fill="#0f7a53" stroke="#fff" stroke-width="1"/>`).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" class="chart-svg">${gY}${gX}<polygon points="${[...hi,...lo].join(' ')}" fill="#0f7a53" opacity=".11"/><path d="${ln.join(' ')}" fill="none" stroke="#0f5940" stroke-width="2.1"/>${peers}${top}</svg>`;
 }
-
 function svgHazard(row = null) {
-  const W = 400, H = 162, pL = 34, pR = 14, pT = 14, pB = 24, pW = W - pL - pR, pH = H - pT - pB;
-  const cs = D.ageCohorts, stepX = pW / cs.length, sy = (v) => pT + pH * (1 - v / 100);
-  const grid = svgGridY(pL, W - pR, [[25,'25%'],[50,'50%'],[75,'75%'],[100,'100%']], sy);
-  const bars = cs.map((c, i) => {
-    const bx = pL + i * stepX + 8, bw = max(16, stepX - 16), by = sy(c.ratePct), cx = f1(bx + bw / 2);
-    return `<rect x="${f1(bx)}" y="${f1(by)}" width="${f1(bw)}" height="${f1(H - pB - by)}" rx="3" fill="${c.label === 'Legacy' ? '#c47b2b' : '#cbd5e1'}" opacity=".74"/>${svgT(cx, f1(by - 3), `${c.ratePct}%`, 'middle', 8.5, '#475569')}${svgT(cx, H - 7, c.label)}`;
-  }).join('');
-  const om = FP.odds, base = row || { category: 'RWA', tvl_usd: S.medianPeerTvlUsd, change_7d: 0 };
-  const curve = Array.from({ length: 17 }, (_, i) => {
-    const f = i / 16, r = M.computeRemainingOdds({ ...base, age_days: max(14, round(f * om.horizonCapY * 365)) }, om);
-    return `${i ? 'L' : 'M'}${f1(pL + 10 + f * (pW - 20))},${f1(sy(r.odds * 100))}`;
-  }).join(' ');
-  let mark = '';
-  if (row) {
-    const mx = pL + 10 + (min(row.survival.effectiveAgeY, om.horizonCapY) / om.horizonCapY) * (pW - 20), my = sy(row.token_odds_pct);
-    mark = `<circle cx="${f1(mx)}" cy="${f1(my)}" r="4.8" fill="#0f5940" stroke="#fff" stroke-width="1.6"/>${svgT(f1(min(W - 60, max(pL + 42, mx))), f1(max(24, my - 8)), `${row.token_odds_pct}% (${age(row.age_days)})`, 'middle', 9.5, '#0f5940', '700')}`;
-  }
+  const W=400,H=162,pL=34,pR=14,pT=14,pB=24,pW=W-pL-pR,pH=H-pT-pB,cs=D.ageCohorts,stepX=pW/cs.length,sy=v=>pT+pH*(1-v/100);
+  const grid=svgGridY(pL,W-pR,[[25,'25%'],[50,'50%'],[75,'75%'],[100,'100%']],sy);
+  const bars=cs.map((c,i)=>{const bx=pL+i*stepX+8,bw=max(16,stepX-16),by=sy(c.ratePct),cx=f1(bx+bw/2);return `<rect x="${f1(bx)}" y="${f1(by)}" width="${f1(bw)}" height="${f1(H-pB-by)}" rx="3" fill="${c.label==='Legacy'?'#c47b2b':'#cbd5e1'}" opacity=".74"/>${svgT(cx,f1(by-3),`${c.ratePct}%`,'middle',8.5,'#475569')}${svgT(cx,H-7,c.label)}`;}).join('');
+  const om=FP.odds, base=row||{category:'RWA',tvl_usd:S.medianPeerTvlUsd,change_7d:0};
+  const curve=Array.from({length:17},(_,i)=>{const f=i/16,r=M.computeRemainingOdds({...base,age_days:max(14,round(f*om.horizonCapY*365))},om);return `${i?'L':'M'}${f1(pL+10+f*(pW-20))},${f1(sy(r.odds*100))}`;}).join(' ');
+  let mark='';
+  if (row) { const mx=pL+10+(min(row.survival.effectiveAgeY,om.horizonCapY)/om.horizonCapY)*(pW-20),my=sy(row.token_odds_pct); mark=`<circle cx="${f1(mx)}" cy="${f1(my)}" r="4.8" fill="#0f5940" stroke="#fff" stroke-width="1.6"/>${svgT(f1(min(W-60,max(pL+42,mx))),f1(max(24,my-8)),`${row.token_odds_pct}% (${age(row.age_days)})`,'middle',9.5,'#0f5940','700')}`; }
   return `<svg viewBox="0 0 ${W} ${H}" class="chart-svg">${grid}${bars}<path d="${curve}" fill="none" stroke="#0f5940" stroke-width="2.3"/>${mark}</svg>`;
 }
 
@@ -125,12 +112,12 @@ function renderEvidence(rows) {
     ['BLIND HELD-OUT FIT', `×${S.cv.looMult} LOO / ×${S.cv.wfMult} WF`, `LOCO MAE ${S.cv.locoMae} · 10-Fold MAE ${S.cv.f10Mae}`],
   ]);
   if (st.view === 'pre' && (st.tier !== 'all' || st.verdict !== 'all' || st.sector !== 'all' || st.chain !== 'all' || st.search)) {
-    const fF = rows.map(farmOf), wl = D.preRows.filter((r) => r.on_watchlist), wlF = wl.map(farmOf);
+    const fF = rows.map(farmOf), wl = D.preRows.filter((r) => r.on_watchlist), wlF = wl.map(farmOf), med = (a, fn) => M.median(a.map(fn));
     return banner([
-      [`COHORT MEDIAN TVL (${rows.length})`, usd(M.median(rows.map((r) => r.tvl_usd))), `Watchlist median: ${usd(M.median(wl.map((r) => r.tvl_usd)))}`],
-      ['MEDIAN NET / HOUR', `${sUsd(M.median(fF.map((f) => f.netHr)))}/hr`, `Watchlist median: ${sUsd(M.median(wlF.map((f) => f.netHr)))}/hr`, 'ok'],
-      ['MEDIAN 12W NET AFTER FEES', sUsd(M.median(fF.map((f) => f.net))), `T-bill med $${round(M.median(fF.map((f) => f.tbill)))} · Fees $${M.median(fF.map((f) => f.fees)).toFixed(2)}`],
-      ['MEDIAN SURVIVAL ODDS', `${round(M.median(rows.map((r) => r.token_odds_pct)))}%`, `Horizon cap: P95 ${FP.odds.horizonCapY}y`],
+      [`COHORT MEDIAN TVL (${rows.length})`, usd(med(rows, r => r.tvl_usd)), `Watchlist median: ${usd(med(wl, r => r.tvl_usd))}`],
+      ['MEDIAN NET / HOUR', `${sUsd(med(fF, f => f.netHr))}/hr`, `Watchlist median: ${sUsd(med(wlF, f => f.netHr))}/hr`, 'ok'],
+      ['MEDIAN 12W NET AFTER FEES', sUsd(med(fF, f => f.net)), `T-bill $${round(med(fF, f => f.tbill))} · Fees $${med(fF, f => f.fees).toFixed(2)}`],
+      ['MEDIAN SURVIVAL ODDS', `${round(med(rows, r => r.token_odds_pct))}%`, `Horizon cap: P95 ${FP.odds.horizonCapY}y`],
     ]);
   }
   el.className = 'egrid';
@@ -278,24 +265,24 @@ function render() {
 }
 function bind() {
   const grp = (s, fn) => $$(s).forEach((b) => on(b, 'click', () => { fn(b); render(); }));
-  grp('#viewTabs .sbtn', (b) => { st.view = b.dataset.view; st.detailSlug = null; st.limit = 14; });
-  grp('#capControls .sbtn', (b) => { st.cap = b.dataset.cap; }); grp('#dropControls .sbtn', (b) => { st.dropShare = +b.dataset.drop; });
-  grp('#tierControls .sbtn', (b) => { st.tier = b.dataset.tier; st.detailSlug = null; });
-  grp('#verdictControls .sbtn', (b) => { st.verdict = b.dataset.verdict; st.detailSlug = null; });
-  grp('#tradedRoleControls .sbtn', (b) => { st.tradedRole = b.dataset.trole; });
-  [['sectorSelect','sector'],['chainSelect','chain'],['sortSelect','sort']].forEach(([id, k]) => on($(id), 'change', (e) => { st[k] = e.target.value; render(); }));
-  on($('searchInput'), 'input', (e) => { st.search = e.target.value; render(); });
+  grp('#viewTabs .sbtn', b => { st.view = b.dataset.view; st.detailSlug = null; st.limit = 15; });
+  grp('#capControls .sbtn', b => { st.cap = b.dataset.cap; }); grp('#dropControls .sbtn', b => { st.dropShare = +b.dataset.drop; });
+  grp('#tierControls .sbtn', b => { st.tier = b.dataset.tier; st.detailSlug = null; });
+  grp('#verdictControls .sbtn', b => { st.verdict = b.dataset.verdict; st.detailSlug = null; });
+  grp('#tradedRoleControls .sbtn', b => { st.tradedRole = b.dataset.trole; });
+  [['sectorSelect','sector'],['chainSelect','chain'],['sortSelect','sort']].forEach(([id, k]) => on($(id), 'change', e => { st[k] = e.target.value; render(); }));
+  on($('searchInput'), 'input', e => { st.search = e.target.value; render(); });
   on($('csvBtn'), 'click', () => exportData('csv')); on($('jsonBtn'), 'click', () => exportData('json'));
-  on($('resetBtn'), 'click', () => { Object.assign(st, { view:'pre', tier:'all', verdict:'all', tradedRole:'all', sector:'all', chain:'all', search:'', sort:'rank', cap:'auto', dropShare:.07, detailSlug:null, limit:12 }); $('searchInput').value = ''; $('sectorSelect').value = $('chainSelect').value = 'all'; render(); });
+  on($('resetBtn'), 'click', () => { Object.assign(st, { view:'pre', tier:'all', verdict:'all', tradedRole:'all', sector:'all', chain:'all', search:'', sort:'rank', cap:'auto', dropShare:.07, detailSlug:null, limit:15 }); $('searchInput').value = ''; $('sectorSelect').value = $('chainSelect').value = 'all'; render(); });
 }
 function initRoute() {
   const q = new URLSearchParams(location.search), shot = q.get('shot');
   if (shot === 'detail') {
     const t = q.get('slug'), wl = D.preRows.filter((r) => r.on_watchlist && r.farm.verdict === 'FARM').sort((a, b) => b.farm.excess - a.farm.excess);
     st.detailSlug = t && t !== 'auto' ? t : (wl[0] || D.preRows[0]).slug;
-  } else if (shot === 'filtered') { st.view = 'pre'; st.verdict = 'FARM'; st.sort = 'net_hr'; st.limit = 14; }
-  else if (shot === 'traded') { st.view = 'traded'; st.tradedRole = 'comps'; st.limit = 14; }
-  else if (shot === 'board') st.limit = 12;
+  } else if (shot === 'filtered') { st.view = 'pre'; st.verdict = 'FARM'; st.sort = 'net_hr'; st.limit = 15; }
+  else if (shot === 'traded') { st.view = 'traded'; st.tradedRole = 'comps'; st.limit = 15; }
+  else if (shot === 'board') st.limit = 15;
 }
 initControls(); renderStatic(); bind(); initRoute(); render();
 })();
