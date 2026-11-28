@@ -1,6 +1,6 @@
-// Meridian Token Launch Radar v6 — deterministic Node 22 entrypoint (stdlib only).
-// Loads dashboard/model.js directly via node:vm so Huber-Ridge valuation,
-// survival launch odds, and T-bill-gated farm schedules run identically in Node & browser ($0 drift).
+// Meridian Token Launch Radar v7 — deterministic Node 22 entrypoint (stdlib only).
+// Executes dashboard/model.js directly via node:vm so 100% of the Huber-Ridge + Category EB +
+// Survival Launch Odds + CV/Placebo/Bootstrap + Farm engine runs verbatim in Node & Browser ($0 drift).
 
 import { chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -93,6 +93,6 @@ process.stdout.write(
   `meridian: ${result.summary.reconciledSum}/${result.summary.totalProtocols} reconciled ` +
   `(${result.summary.watchlistCovered}/${result.summary.watchlistTotal} watchlist, ${result.boardRows.length} scored, ` +
   `${result.summary.tradedTotal} traded, ${result.summary.excludedPreTotal} excluded)\n` +
-  `meridian: model="${result.summary.chosenModel}" | LOO=${result.summary.cv.looMult}x | WF=${result.summary.cv.wfMult}x | WF-MAE=${result.summary.cv.wfMae} | P25-75=${result.summary.cv.calib.wfIn50}% | P10-90=${result.summary.cv.calib.wfIn80}%\n` +
+  `meridian: model="${result.summary.chosenModel}" | LOO=${result.summary.cv.looMult}x (MAE ${result.summary.cv.looMae}) | WF=${result.summary.cv.wfMult}x (MAE ${result.summary.cv.wfMae}) | P25-75=${result.summary.cv.calib.wfIn50}% | P10-90=${result.summary.cv.calib.wfIn80}%\n` +
   `meridian: verdicts FARM=${result.summary.farmCount}, MARGINAL=${result.summary.marginalCount}, SKIP=${result.summary.skipCount} | dash=${dashFiles.length} | shots=${shotFiles.length}\n`,
 );

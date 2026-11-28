@@ -1,31 +1,31 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Meridian Launch Radar — Pre-Token Valuation &amp; Farm Desk</title><link rel="icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="><link rel="stylesheet" href="app.css"></head><body>
-<div class="shell" id="app">
-  <header class="masthead">
-    <div class="brand"><div class="brand-mark" aria-hidden="true">M</div><div><div class="brand-row"><h1>Meridian Launch Radar</h1><span class="edition-tag" id="editionTag">DefiLlama Snapshot</span></div><p class="subtitle">Implied Value = If-Launched Huber-Ridge (TVL + Multi-Chain + 7d Growth) &times; Survival Launch Odds &middot; every term kept only when held-out CV &amp; 5-perm placebo pass. &ldquo;Records no token&rdquo; reflects DefiLlama metadata, not proof.</p></div></div>
-    <div class="mast-controls">
-      <div class="seg-group" id="viewTabs"><button class="seg-btn active" data-view="pre">Pre-Token (198)</button><button class="seg-btn" data-view="traded">Already Trading (416)</button><button class="seg-btn" data-view="excluded">Excluded (144)</button></div>
-      <div class="seg-group" id="capControls"><button class="seg-btn active" data-cap="auto">Plan 0.02%</button><button class="seg-btn" data-cap="1000">$1k</button><button class="seg-btn" data-cap="3000">$3k</button><button class="seg-btn" data-cap="10000">$10k</button><button class="seg-btn" data-cap="30000">$30k</button></div>
-      <div class="seg-group" id="dropControls"><button class="seg-btn" data-drop="0.035">3.5%</button><button class="seg-btn active" data-drop="0.07">7% drop</button><button class="seg-btn" data-drop="0.14">14%</button></div>
-    </div>
-  </header>
-  <div class="integrity-strip" id="integrityStrip"></div>
-  <section class="acct-card" id="acctStrip"></section>
-  <section class="kpi-strip" id="kpiStrip"></section>
-  <section class="evidence-panel" id="evidencePanel"></section>
-  <section class="toolbar">
-    <div class="search-wrap"><input id="searchInput" type="search" placeholder="Search protocol, slug, category, chain..." autocomplete="off"></div>
-    <div class="seg-group" id="tierControls"><button class="seg-btn active" data-tier="all">All 198</button><button class="seg-btn" data-tier="Watchlist">Watchlist 40</button><button class="seg-btn" data-tier="Above Floor">&gt;$50M Off-List</button><button class="seg-btn" data-tier="Early Gem">Early &lt;$50M</button></div>
-    <div class="seg-group" id="verdictControls"><button class="seg-btn active" data-verdict="all">All Verdicts</button><button class="seg-btn" data-verdict="FARM">FARM</button><button class="seg-btn" data-verdict="MARGINAL">MARGINAL</button><button class="seg-btn" data-verdict="SKIP">SKIP</button></div>
-    <div class="seg-group" id="tradedRoleControls" hidden><button class="seg-btn active" data-trole="all">All Traded (416)</button><button class="seg-btn" data-trole="comps">Priced Comps (92)</button><button class="seg-btn" data-trole="sep">Separated (324)</button></div>
-    <select id="sectorSelect"></select><select id="chainSelect"></select>
-    <select id="sortSelect"><option value="rank">Sort: Implied Value (EV)</option><option value="net_hr">Sort: Net $/hr</option><option value="net_usd">Sort: Net After Fees</option><option value="if_launched">Sort: If-Launched MCap</option><option value="odds">Sort: Token Odds %</option><option value="tvl">Sort: TVL</option><option value="growth">Sort: 7d TVL Growth</option></select>
-    <button class="reset-btn" id="csvBtn" title="Export current view as CSV">CSV</button><button class="reset-btn" id="jsonBtn" title="Export current view as JSON">JSON</button><button class="reset-btn" id="resetBtn">Reset</button>
-  </section>
-  <div class="active-filters" id="activeFilters" hidden></div>
-  <main class="workspace" id="workspace">
-    <section class="board-pane"><div class="table-wrap"><table class="radar-table" id="radarTable"><thead id="radarHead"></thead><tbody id="radarBody"></tbody></table></div><div class="table-foot" id="tableFoot"></div></section>
-    <aside class="detail-pane" id="detailPane" hidden></aside>
-  </main>
+<div class="sh" id="app">
+<header class="mh">
+<div class="bd"><div class="bm" aria-hidden="true">M</div><div><div class="brw"><h1>Meridian Launch Radar</h1><span class="et" id="editionTag">DefiLlama Snapshot</span></div><p class="sub">Implied Value = If-Launched Huber-Ridge (TVL + Multi-Chain + Category EB) × Survival Launch Odds (Age + Category + TVL + 7d Growth) · every term gated by held-out CV &amp; 5-perm placebo. “Records no token” reflects DefiLlama metadata, not proof.</p></div></div>
+<div class="mc">
+<div class="sg" id="viewTabs"><button class="sb on" data-view="pre">Pre-Token (198)</button><button class="sb" data-view="traded">Already Trading (416)</button><button class="sb" data-view="excluded">Excluded (144)</button></div>
+<div class="sg" id="capControls"><button class="sb on" data-cap="auto">Plan ≤$25k</button><button class="sb" data-cap="1000">$1k</button><button class="sb" data-cap="3000">$3k</button><button class="sb" data-cap="10000">$10k</button><button class="sb" data-cap="30000">$30k</button></div>
+<div class="sg" id="dropControls"><button class="sb" data-drop="0.035">3.5%</button><button class="sb on" data-drop="0.07">7% drop</button><button class="sb" data-drop="0.14">14%</button></div>
+</div>
+</header>
+<div class="ibar" id="integrityStrip"></div>
+<section class="ac" id="acctStrip"></section>
+<section class="ks" id="kpiStrip"></section>
+<section class="evp" id="evidencePanel"></section>
+<section class="tb">
+<div class="sw"><input id="searchInput" type="search" placeholder="Search protocol, slug, category, chain..." autocomplete="off"></div>
+<div class="sg" id="tierControls"><button class="sb on" data-tier="all">All 198</button><button class="sb" data-tier="Watchlist">Watchlist 40</button><button class="sb" data-tier="Above Floor">&gt;$50M Off-List</button><button class="sb" data-tier="Early Gem">Early &lt;$50M</button></div>
+<div class="sg" id="verdictControls"><button class="sb on" data-verdict="all">All Verdicts</button><button class="sb" data-verdict="FARM">FARM</button><button class="sb" data-verdict="MARGINAL">MARGINAL</button><button class="sb" data-verdict="SKIP">SKIP</button></div>
+<div class="sg" id="tradedRoleControls" hidden><button class="sb on" data-trole="all">All Traded (416)</button><button class="sb" data-trole="comps">Priced Comps (92)</button><button class="sb" data-trole="sep">Separated (324)</button></div>
+<select id="sectorSelect"></select><select id="chainSelect"></select>
+<select id="sortSelect"><option value="rank">Sort: Implied Value (EV)</option><option value="net_hr">Sort: Net $/hr</option><option value="net_usd">Sort: Net After Fees</option><option value="if_launched">Sort: If-Launched MCap</option><option value="odds">Sort: Token Odds %</option><option value="tvl">Sort: TVL</option><option value="growth">Sort: 7d TVL Growth</option></select>
+<button class="rb" id="csvBtn">CSV</button><button class="rb" id="jsonBtn">JSON</button><button class="rb" id="resetBtn">Reset</button>
+</section>
+<div class="af" id="activeFilters" hidden></div>
+<main class="ws" id="workspace">
+<section class="bpn"><div class="twr"><table class="rt" id="radarTable"><thead id="radarHead"></thead><tbody id="radarBody"></tbody></table></div><div class="tf" id="tableFoot"></div></section>
+<aside class="dpn" id="detailPane" hidden></aside>
+</main>
 </div>
 <script src="../data.js"></script><script src="model.js"></script><script src="app.js"></script>
 </body></html>
