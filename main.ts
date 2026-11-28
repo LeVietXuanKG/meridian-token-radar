@@ -1,6 +1,6 @@
-// Meridian Token Launch Radar v7 — deterministic Node 22 entrypoint (stdlib only).
-// Executes dashboard/model.js directly via node:vm so 100% of the Huber-Ridge + Category EB +
-// Survival Launch Odds + CV/Placebo/Bootstrap + Farm engine runs verbatim in Node & Browser ($0 drift).
+// Meridian Token Launch Radar v9 — deterministic Node 22 entrypoint (stdlib only).
+// Executes dashboard/analytics.js directly via node:vm so 100% of the Huber-Ridge + Category EB +
+// 4-Way CV + Per-Kind Conformal + Survival Odds + Costed Farm engine runs verbatim in Node & Browser ($0 drift).
 
 import { chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -15,10 +15,10 @@ const SCREENSHOT_CAPS = { max: 4, max_bytes: 524_288 };
 const DASHBOARD_CAPS = { max_files: 400, max_bytes: 4_194_304 };
 
 function loadUnifiedModel(): any {
-  const src = readFileSync(join(repoRoot, 'dashboard', 'model.js'), 'utf8');
+  const src = readFileSync(join(repoRoot, 'dashboard', 'analytics.js'), 'utf8');
   const ctx: Record<string, any> = {};
   ctx.globalThis = ctx;
-  runInNewContext(src, ctx, { filename: 'dashboard/model.js' });
+  runInNewContext(src, ctx, { filename: 'dashboard/analytics.js' });
   if (!ctx.MeridianModel) throw new Error('MeridianModel failed to initialize');
   return ctx.MeridianModel;
 }
@@ -94,5 +94,5 @@ process.stdout.write(
   `(${result.summary.watchlistCovered}/${result.summary.watchlistTotal} watchlist, ${result.boardRows.length} scored, ` +
   `${result.summary.tradedTotal} traded, ${result.summary.excludedPreTotal} excluded)\n` +
   `meridian: model="${result.summary.chosenModel}" | LOO=${result.summary.cv.looMult}x (MAE ${result.summary.cv.looMae}) | WF=${result.summary.cv.wfMult}x (MAE ${result.summary.cv.wfMae}) | P25-75=${result.summary.cv.calib.wfIn50}% | P10-90=${result.summary.cv.calib.wfIn80}%\n` +
-  `meridian: verdicts FARM=${result.summary.farmCount}, MARGINAL=${result.summary.marginalCount}, SKIP=${result.summary.skipCount} | dash=${dashFiles.length} | shots=${shotFiles.length}\n`,
+  `meridian: verdicts FARM=${result.summary.farmCount}, THIN=${result.summary.thinCount}, SKIP=${result.summary.skipCount} | dash=${dashFiles.length} | shots=${shotFiles.length}\n`,
 );
