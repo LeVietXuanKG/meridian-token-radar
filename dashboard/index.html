@@ -1,31 +1,50 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Meridian Launch Radar — Pre-Token Valuation &amp; Costed Farm Desk</title><link rel="icon" href="data:image/svg+xml,"><link rel="stylesheet" href="styles.css"></head><body>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Meridian Launch Radar — Pre-Token Valuation &amp; Farm Desk</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
 <div class="shell" id="app">
-<header class="hdr">
-<div class="brand"><div class="mark" aria-hidden="true">M</div><div><div class="brow"><h1>Meridian Launch Radar</h1><span class="etag" id="editionTag">DefiLlama</span></div><p class="sub">Implied Value = If-Launched Huber-Ridge (TVL + Multi-Chain + EVM L2 + Cat EB) × P90 Survival Odds (Age + Cat + TVL + 7d Flow) · 4-Way Blind CV &amp; Per-Kind Conformal Bands. “Records no token” reflects DefiLlama metadata, not proof.</p></div></div>
-<div class="ctrls">
-<div class="seg" id="viewTabs"><button class="sbtn on" data-view="pre" id="tabPre">Pre</button><button class="sbtn" data-view="traded" id="tabTraded">Traded</button><button class="sbtn" data-view="excluded" id="tabExcluded">Excluded</button></div>
-<div class="seg" id="capControls"><button class="sbtn on" data-cap="auto">MVC ≤$15k</button><button class="sbtn" data-cap="1000">$1k</button><button class="sbtn" data-cap="3000">$3k</button><button class="sbtn" data-cap="10000">$10k</button><button class="sbtn" data-cap="30000">$30k</button></div>
-<div class="seg" id="dropControls"><button class="sbtn" data-drop="0.035">3.5%</button><button class="sbtn on" data-drop="0.07">7% drop</button><button class="sbtn" data-drop="0.14">14%</button></div>
-</div>
+<header class="head">
+  <div class="brand">
+    <div class="mark">M</div>
+    <div>
+      <div class="brow"><h1>Meridian Launch Radar</h1><span class="ed" id="editionTag">DefiLlama</span></div>
+      <p class="sub">Implied Value = Huber-Ridge If-Launched MCap (TVL + Multi-Chain + Category EB) × Monotone Survival Odds (Age + Category + TVL + 7d Growth). “Records no token” is DefiLlama metadata, not proof.</p>
+    </div>
+  </div>
+  <div class="ctrls">
+    <div class="seg" id="viewTabs"></div>
+    <div class="seg" id="capControls"></div>
+    <div class="seg" id="dropControls"></div>
+  </div>
 </header>
-<div class="stest" id="selfTestBar"></div>
-<section class="acct" id="acctStrip"></section>
-<section class="kpis" id="kpiStrip"></section>
-<section class="evp" id="evidencePanel"></section>
-<section class="tbar">
-<div class="swrap"><input id="searchInput" type="search" placeholder="Search protocol, slug, category, chain..." autocomplete="off"></div>
-<div class="seg" id="tierControls"><button class="sbtn on" data-tier="all" id="tierAll">All</button><button class="sbtn" data-tier="Watchlist">Watchlist 40</button><button class="sbtn" data-tier="Above Floor">&gt;$50M Off-List</button><button class="sbtn" data-tier="Early Gem">Early &lt;$50M</button></div>
-<div class="seg" id="verdictControls"><button class="sbtn on" data-verdict="all">All Verdicts</button><button class="sbtn" data-verdict="FARM">FARM</button><button class="sbtn" data-verdict="THIN">THIN</button><button class="sbtn" data-verdict="SKIP">SKIP</button></div>
-<div class="seg" id="tradedRoleControls" hidden><button class="sbtn on" data-trole="all" id="troleAll">All</button><button class="sbtn" data-trole="comps" id="troleComps">Comps</button><button class="sbtn" data-trole="sep" id="troleSep">Sep</button></div>
-<select id="sectorSelect"></select><select id="chainSelect"></select>
-<select id="sortSelect"><option value="rank">Sort: Implied Value (EV)</option><option value="net_hr">Sort: Net $/hr</option><option value="net_usd">Sort: Net After Fees</option><option value="be_drop">Sort: Lowest BE Drop %</option><option value="if_launched">Sort: If-Launched MCap</option><option value="odds">Sort: Token Odds %</option><option value="tvl">Sort: TVL</option></select>
-<button class="btn" id="csvBtn">CSV</button><button class="btn" id="jsonBtn">JSON</button><button class="btn" id="resetBtn">Reset</button>
+<div class="ibar" id="integrityStrip"></div>
+<section class="card acct" id="accountingStrip"></section>
+<section class="kgrid" id="kpiStrip"></section>
+<section class="egrid" id="evidencePanel"></section>
+<section class="bar" id="filterToolbar">
+  <div class="swrap"><input id="searchInput" type="search" placeholder="Search protocol, slug, category, chain..." autocomplete="off"></div>
+  <div class="seg" id="tierControls"></div>
+  <div class="seg" id="verdictControls"></div>
+  <div class="seg" id="tradedRoleControls" hidden></div>
+  <select id="sectorSelect"></select>
+  <select id="chainSelect"></select>
+  <select id="sortSelect"></select>
+  <button class="abtn" id="csvBtn">CSV</button><button class="abtn" id="jsonBtn">JSON</button><button class="abtn" id="resetBtn">Reset</button>
 </section>
-<div class="afil" id="activeFilters" hidden></div>
-<main class="ws" id="workspace">
-<section class="bpane"><div class="twrap"><table class="rtbl" id="radarTable"><thead id="radarHead"></thead><tbody id="radarBody"></tbody></table></div><div class="tfoot" id="tableFoot"></div></section>
-<aside class="dpane" id="detailPane" hidden></aside>
+<div class="af" id="activeFilters" hidden></div>
+<main id="workspace">
+  <section class="bwrap" id="boardPane">
+    <div class="twrap"><table class="rtbl"><thead id="radarHead"></thead><tbody id="radarBody"></tbody></table></div>
+    <div class="tfoot" id="tableFoot"></div>
+  </section>
+  <aside id="detailPane" hidden></aside>
 </main>
 </div>
-<script src="../data.js"></script><script src="analytics.js"></script><script src="desk.js"></script>
-</body></html>
+<script src="../data.js"></script><script src="model.js"></script><script src="app.js"></script>
+</body>
+</html>
